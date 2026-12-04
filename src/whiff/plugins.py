@@ -74,6 +74,7 @@ def run(source: Input, report: dict[str, Any], opts: dict[str, Any]) -> dict[str
         strict=bool(opts.get("strict", False)),
         timeout_ms=int(opts.get("plugin_timeout_ms", 5_000)),
         privacy=opts.get("privacy", "strict"),
+        redaction=opts.get("redaction", "on"),
         provenance=bool(opts.get("provenance", False)),
         override_fields=list(opts.get("override_fields") or []),
         native_ids=set(extractor_ids(report)),
@@ -97,6 +98,7 @@ class _Ctx:
         strict: bool,
         timeout_ms: int,
         privacy: str,
+        redaction: str,
         provenance: bool,
         override_fields: list[str],
         native_ids: set[str],
@@ -107,6 +109,7 @@ class _Ctx:
         self.strict = strict
         self.timeout_ms = timeout_ms
         self.privacy = privacy
+        self.redaction = redaction
         self.provenance = provenance
         self.override_fields = override_fields
         self.native_ids = native_ids
@@ -249,7 +252,7 @@ def _invoke(fn, timeout_ms: int):
 def _apply(report, owned: set[str], patch: dict, mode: str, meta: dict, ctx: _Ctx):
     try:
         validate_patch(patch)
-        patch = scrub_patch(patch, ctx.privacy)
+        patch = scrub_patch(patch, ctx.privacy, ctx.redaction)
         merged, written = merge_tracked(
             report,
             patch,
@@ -282,7 +285,9 @@ def _failure(report, owned, err: WhiffError, meta: dict, ctx: _Ctx):
 
 
 def _sanitize(err: WhiffError, ctx: _Ctx) -> WhiffError:
-    message = scrub_string(err.message, ctx.privacy) if isinstance(err.message, str) else ""
+    message = ""
+    if isinstance(err.message, str):
+        message = scrub_string(err.message, ctx.privacy, ctx.redaction)
     err.message = _truncate(message)
     err.args = (err._format(),)
     return err

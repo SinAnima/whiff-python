@@ -22,12 +22,14 @@ from whiff.limiter import LIMITER
 from whiff.options import native_payload, validate
 from whiff.report import SCHEMA, decode
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 _NATIVE_KEYS = {
     "profile",
     "hashes",
     "privacy",
+    "redaction",
+    "investigate",
     "only",
     "skip",
     "format",
@@ -67,7 +69,8 @@ class Engine:
     """Reusable extractor. Safe to share across threads.
 
     Keyword arguments are the native options (``profile``, ``hashes``,
-    ``privacy``, ``only``, ``skip``, ``format``, ``provenance``, ``limits``).
+    ``privacy``, ``redaction``, ``investigate``, ``only``, ``skip``,
+    ``format``, ``provenance``, ``limits``).
     Per-call keywords override them.
     """
 

@@ -29,6 +29,19 @@ def test_hashes_and_name_conflict():
         validate({"name": "a.txt", "filename": "b.txt"}, "bytes")
 
 
+def test_redaction_and_investigate():
+    assert validate({"redaction": "off"}, "path")["redaction"] == "off"
+    assert validate({"investigate": True}, "bytes")["investigate"] == ["prompt_injection"]
+    assert validate({"investigate": ["prompt-injection"]}, "path")["investigate"] == [
+        "prompt_injection"
+    ]
+    assert validate({"investigate": False}, "path")["investigate"] == []
+    with pytest.raises(InvalidOptionError, match="redaction"):
+        validate({"redaction": "maybe"}, "path")
+    with pytest.raises(InvalidOptionError, match="investigate"):
+        validate({"investigate": ["nope"]}, "path")
+
+
 def test_bool_is_not_an_integer_limit():
     with pytest.raises(InvalidOptionError):
         validate({"limits": {"max_depth": True}}, "path")

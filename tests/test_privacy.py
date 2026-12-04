@@ -4,10 +4,13 @@ from whiff.errors import InvalidOptionError, InvalidReportError
 from whiff.privacy import scrub_patch, scrub_string
 
 
-def test_off_leaves_text_unchanged():
+def test_privacy_off_keeps_personal_data_and_redacts_secrets():
     patch = {"content": {"excerpt": "agent@example.com"}}
     assert scrub_patch(patch, "off") == patch
-    assert scrub_string("password=hunter22", "off") == "password=hunter22"
+    assert scrub_string("password=hunter22", "off") == "[redacted:credential_assignment]"
+    assert scrub_string("password=hunter22", "off", "off") == "password=hunter22"
+    assert scrub_string("mail agent@example.com", "off") == "mail agent@example.com"
+    assert scrub_string("mail agent@example.com", "strict", "off") == "mail [redacted:email]"
 
 
 def test_email_phone_card_and_iban_are_redacted():

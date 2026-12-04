@@ -15,6 +15,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::Deserialize;
 use serde_json::{Map, Value};
+use whiff::report::Check;
 use whiff::{Engine, Error as WhiffError, Hashes, Limits, Privacy, Profile};
 
 pyo3::create_exception!(_native, NativeFault, PyException);
@@ -79,6 +80,10 @@ struct NativeOptions {
     hashes: Option<HashesOpt>,
     #[serde(default)]
     privacy: Option<String>,
+    #[serde(default)]
+    redaction: Option<String>,
+    #[serde(default)]
+    investigate: Option<Vec<String>>,
     #[serde(default)]
     only: Option<Vec<String>>,
     #[serde(default)]
@@ -218,6 +223,24 @@ fn build_engine(opts: &NativeOptions) -> Result<Engine, Fault> {
     if let Some(ref privacy) = opts.privacy {
         let privacy: Privacy = privacy.parse().map_err(|err: String| Fault::invalid(err))?;
         builder = builder.privacy(privacy);
+    }
+    if let Some(ref redaction) = opts.redaction {
+        let redaction: whiff::Redaction = redaction
+            .parse()
+            .map_err(|err: String| Fault::invalid(err))?;
+        builder = builder.redaction(redaction);
+    }
+    if let Some(checks) = &opts.investigate {
+        if !checks.is_empty() {
+            let mut parsed = Vec::with_capacity(checks.len());
+            for name in checks {
+                parsed.push(
+                    name.parse::<Check>()
+                        .map_err(|err: String| Fault::invalid(err))?,
+                );
+            }
+            builder = builder.investigate(parsed);
+        }
     }
     if let Some(ref only) = opts.only {
         builder = builder.only(only.clone());
@@ -554,6 +577,20 @@ mod tests {
     }
 
     #[test]
+    fn redaction_and_investigate_options() {
+        let off = parse_options(r#"{"redaction": "off"}"#).expect("parse");
+        assert!(build_engine(&off).is_ok());
+        let bad = parse_options(r#"{"redaction": "maybe"}"#).expect("parse");
+        assert!(build_engine(&bad).is_err());
+        let checks = parse_options(r#"{"investigate": ["prompt_injection"]}"#).expect("parse");
+        assert!(build_engine(&checks).is_ok());
+        let hyphen = parse_options(r#"{"investigate": ["prompt-injection"]}"#).expect("parse");
+        assert!(build_engine(&hyphen).is_ok());
+        let unknown = parse_options(r#"{"investigate": ["nope"]}"#).expect("parse");
+        assert!(build_engine(&unknown).is_err());
+    }
+
+    #[test]
     fn tokens_bounds() {
         assert!(tokens_from(Some(0)).is_err());
         assert_eq!(tokens_from(Some(200)).expect("tokens"), 200);
@@ -579,7 +616,7 @@ mod tests {
     #[test]
     fn version_info_reports_locked_crate_version() {
         let info = version_map();
-        assert_eq!(info["crate"], "0.8.0");
+        assert_eq!(info["crate"], "1.1.0");
         assert_eq!(info["schema"], whiff::SCHEMA);
         assert_eq!(info["limit_caps"]["max_depth"], 8);
         let features = info["features"].as_array().expect("features");

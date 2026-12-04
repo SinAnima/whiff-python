@@ -13,4 +13,4 @@ path = "src/main.rs"
 
 [dependencies]
 serde_json = "1"
-whiff = { version = "=0.8.0", default-features = false, features = ["common"] }
+whiff = { version = "=1.1.0", default-features = false, features = ["common"] }

@@ -1387,9 +1387,9 @@ dependencies = [
 
 [[package]]
 name = "whiff"
-version = "0.8.0"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "acb13b69505ce5dad9ad73742fe2f7d0baeac557eff27ef5f122071c32ba562d"
+checksum = "c7b1bbc8a1a2ae4f9aada487b9757c813f7f4d98c79257d33daa2d5cad385305"
 dependencies = [
  "aho-corasick",
  "blake3",
@@ -1411,6 +1411,7 @@ dependencies = [
  "quick-xml",
  "regex",
  "rust-stemmers",
+ "rustix",
  "ruzstd",
  "schemars",
  "scraper",
