@@ -2,7 +2,7 @@
 
 Python bindings for [whiff](https://github.com/baoulo/whiff). Point it at a file or at bytes and it returns one [`whiff/1`](https://github.com/baoulo/whiff/blob/main/docs/schema/whiff-1.schema.json) report: format, hashes, security and rights signals, content, and format-specific metadata.
 
-Identification and extraction run in the Rust crate (0.8.0, the `common` feature set). Python extractors and analyzers can add fields afterwards. They do not run inside native extraction, and they do not run for embedded children.
+Identification and extraction run in the Rust crate (1.1.0, the `common` feature set). Python extractors and analyzers can add fields afterwards. They do not run inside native extraction, and they do not run for embedded children.
 
 ```python
 import whiff
@@ -85,6 +85,8 @@ An option a function does not use is rejected.
 | `profile` | `minimal`, `standard`, `full`, `llm` | `standard` |
 | `hashes` | `all`, `none`, or a list of `sha256` / `blake3` | `all` |
 | `privacy` | `strict`, `off` | `strict` |
+| `redaction` | `on`, `off` | `on` |
+| `investigate` | `True`, `False`, or `["prompt_injection"]` | off |
 | `only` / `skip` | extractor ids or groups | none |
 | `format` | format id to force | detect |
 | `provenance` | record which extractor set each field | `False` |
@@ -101,7 +103,9 @@ An option a function does not use is rejected.
 
 `limits` keys: `max_read_bytes` and `max_decompressed_bytes` (1..4 GiB), `hash_max_bytes` (0..4 GiB), `max_parse_bytes` (0..256 MiB), `max_text_bytes` (0..64 MiB), `max_depth` (0..8), `max_children` (0..500), `file_timeout_ms` and `extractor_timeout_ms` (1..600000).
 
-`privacy="strict"` reduces personal data in native structured fields to counts and scrubs plugin patches. Upstream redacts secrets either way. `privacy="off"` leaves plugin patches unchanged.
+`privacy="strict"` reduces personal data in native structured fields to counts and scrubs personal data in plugin patches. `redaction="on"` replaces secrets with `[redacted:<kind>]` in the report and in plugin patches. `privacy="off"` keeps personal data. `redaction="off"` leaves secrets as found; they are still counted and still raise `embedded_secret`.
+
+`investigate=["prompt_injection"]`, or `investigate=True`, adds an `investigation` section to `extract` reports. The default runs no check, and the section is absent. `llm()` does not include it. Read `status` together with `coverage`: `no_findings` on a partial scan is not a clean file.
 
 ## Plugins
 
@@ -144,7 +148,7 @@ ruff check src tests
 pytest
 ```
 
-Golden reports are compared with `probes/rust_extract`, which links the same `whiff` 0.8.0 crate. Design notes: [docs/adr/0001-baseline.md](docs/adr/0001-baseline.md).
+Golden reports are compared with `probes/rust_extract`, which links the same `whiff` 1.1.0 crate. Design notes: [docs/adr/0001-baseline.md](docs/adr/0001-baseline.md).
 
 ## Limitations
 

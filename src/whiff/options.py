@@ -34,6 +34,8 @@ _NATIVE = {
     "profile",
     "hashes",
     "privacy",
+    "redaction",
+    "investigate",
     "only",
     "skip",
     "format",
@@ -59,6 +61,8 @@ _ALLOWED = {
 
 _PROFILES = ("minimal", "standard", "full", "llm")
 _PRIVACY = ("strict", "off")
+_REDACTION = ("on", "off")
+_CHECKS = {"prompt_injection", "prompt-injection"}
 _MODES = ("fallback", "augment", "override")
 _STAGES = ("never", "local")
 _HASHES = ("sha256", "blake3")
@@ -66,6 +70,7 @@ _HASHES = ("sha256", "blake3")
 _DEFAULTS = {
     "profile": "standard",
     "privacy": "strict",
+    "redaction": "on",
     "mode": "fallback",
     "strict": False,
     "plugin_timeout_ms": 5_000,
@@ -102,6 +107,11 @@ def native_payload(opts: dict[str, Any], *, include_tokens: bool) -> dict[str, A
         payload["hashes"] = opts["hashes"]
     if opts.get("privacy") not in (None, "strict"):
         payload["privacy"] = opts["privacy"]
+    if opts.get("redaction") not in (None, "on"):
+        payload["redaction"] = opts["redaction"]
+    checks = opts.get("investigate") or []
+    if checks:
+        payload["investigate"] = checks
     for key in ("only", "skip", "format"):
         if key in opts and opts[key] is not None:
             payload[key] = opts[key]
@@ -119,6 +129,10 @@ def _one(key: str, value: Any) -> Any:
         return _choice(key, value, _PROFILES)
     if key == "privacy":
         return _choice(key, value, _PRIVACY)
+    if key == "redaction":
+        return _choice(key, value, _REDACTION)
+    if key == "investigate":
+        return _investigate(value)
     if key == "mode":
         return _choice(key, value, _MODES)
     if key == "stage":
@@ -160,6 +174,24 @@ def _choice(key: str, value: Any, allowed: tuple[str, ...]) -> str:
     if isinstance(value, str) and value in allowed:
         return value
     raise InvalidOptionError(f"{key} must be one of {list(allowed)}, got: {value!r}")
+
+
+def _investigate(value: Any) -> list[str]:
+    if value is True:
+        return ["prompt_injection"]
+    if value is False or value in ([], ()):
+        return []
+    if isinstance(value, (list, tuple)) and all(item in _CHECKS for item in value):
+        seen: list[str] = []
+        for item in value:
+            name = "prompt_injection" if item == "prompt-injection" else item
+            if name not in seen:
+                seen.append(name)
+        return seen
+    raise InvalidOptionError(
+        "investigate must be True, False, or a list of 'prompt_injection', "
+        f"got: {value!r}"
+    )
 
 
 def _hashes(value: Any) -> str | list[str]:

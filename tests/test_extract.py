@@ -126,12 +126,22 @@ def test_llm_view_and_version():
     assert isinstance(view, dict)
     assert view
     info = version()
-    assert info["version"] == "0.1.0"
-    assert info["crate"] == "0.8.0"
+    assert info["version"] == "0.2.0"
+    assert info["crate"] == "1.1.0"
     assert info["schema"] == "whiff/1"
     assert "common" in info["features"]
     assert info["limit_caps"] == LIMIT_CAPS
     assert schema()["$defs"]["Severity"]
+
+
+def test_investigate_is_opt_in():
+    data = b"High water at 06:12, low water at 12:30."
+    plain = extract(data, name="tide.txt", hashes="none")
+    assert "investigation" not in plain
+    report = extract(data, name="tide.txt", hashes="none", investigate=True)
+    section = report["investigation"]
+    assert section["status"] == "no_findings"
+    assert "findings" not in section
 
 
 def test_directory_is_a_report(tmp_path):

@@ -2,13 +2,13 @@
 
 **Status:** Accepted
 
-**Upstream:** crates.io `whiff` **0.8.0** exactly (`default-features = false`, `features = ["common"]`)
+**Upstream:** crates.io `whiff` **1.1.0** exactly (`default-features = false`, `features = ["common"]`)
 
 ## Pins
 
 | Component | Version | Notes |
 |---|---|---|
-| Rust crate `whiff` | 0.8.0 | No `cli`. Specialist collections are cargo features, not the default wheel |
+| Rust crate `whiff` | 1.1.0 | No `cli`. Specialist collections are cargo features, not the default wheel |
 | Report schema | `whiff/1` | Vendored at `src/whiff/schemas/whiff-1.schema.json` |
 | Rust MSRV | 1.89 | Matches upstream |
 | Python | 3.11+ | Stable ABI (`abi3-py311`), one wheel per platform |
@@ -20,7 +20,9 @@
 
 `native/src/lib.rs` builds an `Engine` from a JSON options object (`deny_unknown_fields`) and returns UTF-8 JSON bytes. Python decodes that into a dict. Reports are not modelled as dataclasses: `format.*` and `metadata.*` are free-form, and `whiff/1` only grows.
 
-`Profile`, `Hashes`, `Limits`, `Privacy`, `Error`, and `Report` are `#[non_exhaustive]`. Hashes are built with `Hashes::default()` / `Hashes::NONE`. `Error::Io` is matched with a wildcard arm. Limits start from `profile.limits()`.
+`Profile`, `Hashes`, `Limits`, `Privacy`, `Redaction`, `Error`, and `Report` are `#[non_exhaustive]`. Hashes are built with `Hashes::default()` / `Hashes::NONE`. `Error::Io` is matched with a wildcard arm. Limits start from `profile.limits()`.
+
+`redaction` is `on` or `off` (default `on`) and is independent of `privacy`. `privacy="off"` keeps personal data and still redacts secrets. `redaction="off"` leaves secrets in the report; they are still counted. `investigate` is a list of checks, currently `prompt_injection`. Omit it and the report has no `investigation` section. `llm()` does not include that section. Hidden text is excluded from language, keywords, summary, and excerpt.
 
 The GIL is released for extraction. `bytes` inputs are copied once into `Arc<[u8]>`. Panics become `native_error`. A native `file_timeout` can abandon a Rust worker; Python cannot cancel it.
 
